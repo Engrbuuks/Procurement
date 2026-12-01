@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Procurement tracker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📦</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+
+:root{
+  --bg:#F3F5F1; --surface:#FFFFFF; --sunk:#EAEEE9; --ink:#17231F; --muted:#5D6A64; --line:#DAE1DC;
+  --green:#1E6A4E; --green-ink:#FFFFFF; --green-soft:#E1EEE7; --amber:#9A6514; --amber-soft:#F5EAD4;
+  --red:#A83C2A; --red-soft:#F7E3DE; --focus:#2F7FD0;
+  color-scheme:light;
+  --font:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0F1613; --surface:#16201B; --sunk:#1C2822; --ink:#E5ECE8; --muted:#93A39B; --line:#2A3832;
+    --green:#4DB287; --green-ink:#0B1611; --green-soft:#1B3329; --amber:#E2AA4E; --amber-soft:#3A2D16;
+    --red:#E58370; --red-soft:#3D211C; --focus:#6FB0F0; color-scheme:dark;
+  }
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--green)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* Layout */
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+.side{background:var(--surface);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:20px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{padding:0 8px}
+.brand b{display:block;font-size:15px;line-height:1.25}
+.brand span{color:var(--muted);font-size:13px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:7px;color:var(--ink);text-decoration:none;font-weight:500}
+.nav a:hover{background:var(--sunk)}
+.nav a[aria-current="page"]{background:var(--green-soft);color:var(--green);font-weight:600}
+.nav small{color:var(--muted);font-weight:400}
+.side-foot{margin-top:auto;font-size:12.5px;color:var(--muted);padding:0 8px;line-height:1.45}
+.side-foot button{margin-top:8px}
+main{padding:26px 32px 60px;min-width:0}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+.top h1{font-size:26px;line-height:1.15;margin:0;font-weight:700;letter-spacing:-.01em}
+.top p{margin:4px 0 0;color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Buttons */
+.btn{border:1px solid var(--line);background:var(--surface);padding:8px 13px;border-radius:7px;cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--green);border-color:var(--green);color:var(--green-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.danger{color:var(--red)}
+.btn.sm{padding:4px 9px;font-size:13px;font-weight:500}
+.btn.link{border:0;background:none;padding:2px 4px;color:var(--green);font-weight:600}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* Panels */
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:2fr 1fr}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;min-width:0}
+.panel h2{font-size:16px;margin:0 0 2px;font-weight:700}
+.panel .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+.panel-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+
+/* KPI ledger strip */
+.ledger{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:18px}
+.ledger div{padding:14px 18px;border-left:1px solid var(--line)}
+.ledger div:first-child{border-left:0}
+.ledger dt{font-size:13px;color:var(--muted)}
+.ledger dd{margin:2px 0 0;font-size:21px;font-weight:700;letter-spacing:-.01em}
+.ledger small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+.ledger .warn dd{color:var(--amber)}
+
+/* Stock matrix: the signature element */
+.matrix-wrap{overflow-x:auto;margin:0 -20px;padding:0 20px}
+table.matrix{border-collapse:separate;border-spacing:3px;min-width:100%}
+.matrix th{font-size:12.5px;font-weight:600;color:var(--muted);text-align:center;padding:4px 6px;vertical-align:bottom;white-space:nowrap}
+.matrix th.item{text-align:left}
+.matrix th.store{color:var(--amber)}
+.matrix td.item{white-space:nowrap;padding:3px 10px 3px 0;font-weight:500}
+.matrix td.cat{padding:12px 0 2px;font-size:12.5px;color:var(--muted);font-weight:600}
+.matrix td.cell{min-width:64px;height:34px;text-align:center;border-radius:5px;font-weight:600;cursor:pointer;
+  background:color-mix(in srgb,var(--green) var(--p,0%),var(--sunk));color:var(--ink)}
+.matrix td.cell.store{background:color-mix(in srgb,var(--amber) var(--p,0%),var(--sunk))}
+.matrix td.cell.hot{color:#fff}
+@media (prefers-color-scheme:dark){.matrix td.cell.hot{color:#0B1611}}
+.matrix td.cell.zero{color:var(--muted);font-weight:400;cursor:default}
+.matrix td.cell:not(.zero):hover{outline:2px solid var(--ink);outline-offset:-2px}
+.matrix td.tot{text-align:right;font-weight:700;padding-left:12px;white-space:nowrap}
+.matrix .inc{display:block;font-size:10.5px;font-weight:500;opacity:.85}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+
+/* Bars */
+.bars{display:flex;flex-direction:column;gap:11px}
+.bar-row{display:grid;grid-template-columns:minmax(110px,1fr) 2fr auto;gap:12px;align-items:center;font-size:14px}
+.bar-row .track{height:10px;background:var(--sunk);border-radius:5px;overflow:hidden}
+.bar-row .fill{height:100%;background:var(--green);border-radius:5px}
+.bar-row .fill.store{background:var(--amber)}
+.bar-row .val{text-align:right;font-weight:600;white-space:nowrap}
+.bar-row .val small{color:var(--muted);font-weight:400;margin-left:6px}
+.trend svg{width:100%;height:auto;display:block}
+.trend text{fill:var(--muted);font-size:11px;font-family:var(--font)}
+.trend rect.b{fill:var(--green)}
+.trend rect.b:hover{fill:var(--amber)}
+
+/* Lists */
+.att{list-style:none;margin:0;padding:0}
+.att li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.att li:first-child{border-top:0}
+.att b{font-weight:700}
+.att .on{color:var(--amber)}
+.feed{list-style:none;margin:0;padding:0}
+.feed li{padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.feed li:first-child{border-top:0}
+.feed .meta{color:var(--muted);font-size:12.5px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.tag.ok{background:var(--green-soft);color:var(--green)}
+.tag.wait{background:var(--amber-soft);color:var(--amber)}
+.tag.bad{background:var(--red-soft);color:var(--red)}
+
+/* Tables */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.filters input,.filters select{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:7px 10px;font-size:14px;min-width:0}
+.filters input[type=search]{flex:1 1 220px}
+.tbl-wrap{overflow-x:auto;margin:0 -20px;padding:0 20px}
+table.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:hover td{background:color-mix(in srgb,var(--sunk) 60%,transparent)}
+.tbl .num{text-align:right;white-space:nowrap}
+.tbl .muted,.muted{color:var(--muted)}
+.tbl small{display:block;color:var(--muted);font-size:12.5px}
+.tbl tfoot td{font-weight:700;border-bottom:0;border-top:2px solid var(--line)}
+.tbl .acts{white-space:nowrap;text-align:right}
+.empty{padding:36px 10px;text-align:center;color:var(--muted)}
+.empty .btn{margin-top:10px}
+
+/* Chips */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.chip{border:1px solid var(--line);background:var(--surface);padding:6px 12px;border-radius:999px;cursor:pointer;font-weight:500;font-size:14px}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip.store{border-color:color-mix(in srgb,var(--amber) 50%,var(--line))}
+
+/* Dialog + forms */
+dialog{border:0;border-radius:12px;padding:0;width:min(720px,calc(100vw - 24px));max-height:calc(100vh - 32px);background:var(--surface);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.28)}
+dialog::backdrop{background:rgba(10,20,15,.45)}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
+.dlg-head h3{margin:0;font-size:18px}
+.dlg-body{padding:18px 22px}
+.dlg-foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 22px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--surface)}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.form .full{grid-column:1/-1}
+.f label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+.f input,.f select,.f textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:8px 10px;font-size:14.5px}
+.f textarea{min-height:64px;resize:vertical}
+.f .hint{font-size:12.5px;color:var(--muted);margin-top:3px}
+.f .err{font-size:12.5px;color:var(--red);margin-top:3px}
+.calc{background:var(--sunk);border-radius:8px;padding:10px 14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px}
+.calc b{font-size:16px}
+.lines{display:flex;flex-direction:column;gap:8px}
+.line{display:grid;grid-template-columns:1fr 120px auto;gap:8px;align-items:start}
+.line select,.line input{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:8px 10px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:28px;text-align:center;color:var(--muted);cursor:pointer}
+.drop.over{border-color:var(--green);background:var(--green-soft)}
+.drop b{color:var(--ink)}
+.note{background:var(--amber-soft);color:var(--ink);border-radius:8px;padding:10px 14px;font-size:13.5px;margin-bottom:12px}
+.note.okn{background:var(--green-soft)}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.check input{margin-top:4px}
+
+/* Settings */
+.list-edit{display:flex;flex-direction:column;gap:6px}
+.list-edit .row{display:flex;gap:6px;align-items:center}
+.list-edit input[type=text],.list-edit select{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:6px 9px;font-size:14px;min-width:0}
+.add-row{display:flex;gap:6px;margin-top:8px}
+.add-row input,.add-row select{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:6px 9px;font-size:14px;min-width:0}
+
+/* Toast */
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:500;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:calc(100vw - 32px)}
+#toast.show{opacity:1}
+#toast.err{background:var(--red);color:#fff}
+
+@media (max-width:1100px){.ledger{grid-template-columns:repeat(3,1fr)}.ledger div:nth-child(4){border-left:0}.ledger div:nth-child(n+4){border-top:1px solid var(--line)}.g3{grid-template-columns:1fr}}
+@media (max-width:820px){
+  .app{grid-template-columns:1fr}
+  .side{position:sticky;top:0;height:auto;flex-direction:row;align-items:center;padding:10px 12px;gap:10px;border-right:0;border-bottom:1px solid var(--line);z-index:5;overflow-x:auto}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+  .side{top:env(safe-area-inset-top,0px)}
+  .brand span,.side-foot,.nav small{display:none}
+  .nav{flex-direction:row}
+  .nav a{padding:6px 10px;white-space:nowrap}
+  main{padding:18px 14px 50px}
+  .g2{grid-template-columns:1fr}
+  .ledger{grid-template-columns:repeat(2,1fr)}
+  .ledger div{border-left:0!important;border-top:1px solid var(--line)}
+  .ledger div:nth-child(-n+2){border-top:0}
+  .ledger div:nth-child(even){border-left:1px solid var(--line)!important}
+  .form{grid-template-columns:1fr}
+  .bar-row{grid-template-columns:1fr auto}.bar-row .track{grid-column:1/-1;grid-row:2}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Connection, sync and gate */
+.gate .side{display:none}
+.gate .app{grid-template-columns:1fr}
+.connect{max-width:460px;margin:8vh auto 0}
+.connect .panel{padding:28px}
+.connect h1{margin:0 0 4px;font-size:24px}
+.connect p{margin:0 0 18px;color:var(--muted)}
+.connect .f{margin-bottom:14px}
+.connect .btn.primary{width:100%;padding:10px}
+.who{padding:0 8px;font-size:13.5px}
+.who b{display:block}
+.who span{color:var(--muted)}
+.sync{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);padding:0 8px}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+.sync.busy i{background:var(--amber);animation:pulse 1s infinite}
+.sync.off i{background:var(--red)}
+@keyframes pulse{50%{opacity:.3}}
+.side-foot .actions{gap:6px;margin-top:8px}
+.loading{padding:80px 20px;text-align:center;color:var(--muted)}
+.copyrow{display:flex;gap:6px}
+.copyrow input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:6px 9px;font-size:13px}
+.ro{opacity:.75}
+@media (max-width:820px){.who,.sync{display:none}}
+</style>
+</head>
+<body class="gate">
+<div class="app">
+  <aside class="side">
+    <div class="brand"><b id="orgName">Procurement</b><span>Procurement tracker</span></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">
+      <div class="who" id="who"></div>
+      <div class="sync" id="sync" style="margin-top:10px"><i></i><span>Connecting…</span></div>
+      <div class="actions" style="padding:0 8px"><button class="btn sm" data-act="refresh">Refresh</button><button class="btn sm" data-act="signout">Sign out</button></div>
+    </div>
+  </aside>
+  <main id="main"><div class="loading">Loading…</div></main>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="restoreFile" accept=".json,application/json" hidden>
+
+<script>
+/* The connection link and access code are entered on the sign-in screen and kept in this browser.
+   Nothing in this file needs editing. Share ?api=<web app URL> links so staff only type their code. */
+const CONN_KEY = 'edt-conn', CACHE_KEY = 'edt-cache', OLD_KEY = 'edt-procurement-v1';
+const EDITOR = ['savePurchase','importPurchases','addTransfers','reverseTransfer','saveLocation'];
+let S = null, USER = null, CONN = {}, view = 'dashboard', stockLoc = 'all', lastSync = 0, pending = 0;
+const F = {q:'',loc:'',cat:'',pay:'',del:'',month:''};
+
+/* ---------- Connection ---------- */
+try{ CONN = JSON.parse(localStorage.getItem(CONN_KEY) || '{}'); }catch(_){ CONN = {}; }
+const saveConn = () => { try{ localStorage.setItem(CONN_KEY, JSON.stringify(CONN)); }catch(_){} };
+const can = a => !!USER && (USER.role === 'admin' || (USER.role === 'editor' && EDITOR.includes(a)));
+
+async function api(action, payload = {}){
+  if(!CONN.api) throw new Error('Not connected.');
+  pending++; setSync();
+  try{
+    let r;
+    try{ r = await fetch(CONN.api, {method:'POST', body:JSON.stringify({action, code:CONN.code, payload})}); }
+    catch(_){ throw Object.assign(new Error('Couldn’t reach the Google Sheet. Check your internet connection and try again.'), {net:true}); }
+    let j; try{ j = await r.json(); }catch(_){ throw new Error('The connection link didn’t answer like the tracker backend. Check the link and that the script is deployed as a web app with access for “Anyone”.'); }
+    if(!j.ok) throw Object.assign(new Error(j.error || 'Something went wrong.'), {auth:!!j.auth});
+    if(j.user) USER = j.user;
+    if(j.data){ S = j.data; fix(); lastSync = Date.now(); try{ localStorage.setItem(CACHE_KEY, JSON.stringify({api:CONN.api, data:S, user:USER, at:lastSync})); }catch(_){} }
+    return j;
+  } finally { pending--; setSync(); }
+}
+function fix(){
+  S.settings ||= {}; S.settings.org ||= 'My organisation'; S.settings.onHand ||= [];
+  ['locations','categories','items','units','payments','deliveries','purchases','transfers'].forEach(k => S[k] ||= []);
+}
+let offline = false;
+function setSync(){
+  const el = $('#sync'); if(!el) return;
+  el.className = 'sync' + (pending ? ' busy' : offline ? ' off' : '');
+  el.querySelector('span').textContent = pending ? 'Saving to sheet…' : offline ? 'Offline – showing saved copy' : lastSync ? 'Synced ' + ago(lastSync) : 'Connecting…';
+}
+const ago = t => { const s = Math.round((Date.now()-t)/1000); return s < 50 ? 'just now' : s < 3600 ? Math.round(s/60) + ' min ago' : new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); };
+setInterval(setSync, 30000);
+
+async function refresh(quiet){
+  try{ await api('load'); offline = false; showApp(); if(!quiet) toast('Up to date'); }
+  catch(e){
+    if(e.auth){ USER = null; showConnect(e.message); return; }
+    offline = true; setSync();
+    if(S) { showApp(); toast(e.message, true); } else showConnect(e.message);
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible' && USER && !dlg.open && !pending && Date.now() - lastSync > 60000) refresh(true);
+});
+
+function showConnect(msg){
+  document.body.classList.add('gate');
+  const hasLink = !!CONN.api;
+  $('#main').innerHTML = `<div class="connect"><div class="panel">
+    <h1>Procurement tracker</h1><p>Sign in with the access code your admin gave you.</p>
+    <div class="f" id="c_apiwrap" ${hasLink?'hidden':''}><label for="c_api">Connection link</label><input id="c_api" value="${h(CONN.api||'')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+      <div class="hint">The web app link from your Google Sheet’s Apps Script deployment. Your admin can send you a team link that fills this in.</div></div>
+    <div class="f"><label for="c_code">Access code</label><input id="c_code" value="" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+    <div class="err" id="c_err" style="color:var(--red);margin-bottom:10px">${h(msg||'')}</div>
+    <button class="btn primary" id="c_go">Sign in</button>
+    ${hasLink?`<p style="margin:14px 0 0;font-size:13px"><button class="btn link" id="c_change">Use a different connection link</button></p>`:''}
+  </div></div>`;
+  const go = async () => {
+    const apiUrl = $('#c_api').value.trim(), code = $('#c_code').value.trim(), err = $('#c_err'), btn = $('#c_go');
+    if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(apiUrl)){ $('#c_apiwrap').hidden = false; err.textContent = 'Paste the web app link that starts with https://script.google.com/'; return; }
+    if(!code){ err.textContent = 'Enter your access code.'; return; }
+    CONN = {api:apiUrl, code}; btn.disabled = true; btn.textContent = 'Signing in…'; err.textContent = '';
+    try{ await api('load'); saveConn(); offline = false; showApp(); toast('Signed in as ' + USER.name); }
+    catch(e){ err.textContent = e.message; btn.disabled = false; btn.textContent = 'Sign in'; CONN.code = ''; saveConn(); }
+  };
+  $('#c_go').onclick = go;
+  $('#c_code').onkeydown = e => { if(e.key === 'Enter') go(); };
+  $('#c_change')?.addEventListener('click', () => { $('#c_apiwrap').hidden = false; $('#c_api').focus(); });
+  (hasLink ? $('#c_code') : $('#c_api')).focus();
+}
+function showApp(){ document.body.classList.remove('gate'); route(); }
+
+/* ---------- Helpers ---------- */
+const $ = s => document.querySelector(s);
+const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf = new Intl.NumberFormat('en-NG',{maximumFractionDigits:0});
+const N = v => nf.format(Math.round(v||0));
+const naira = v => '₦' + N(v);
+const nairaShort = v => { v = v||0; const a = Math.abs(v);
+  if(a>=1e9) return '₦'+(v/1e9).toFixed(2)+'bn'; if(a>=1e6) return '₦'+(v/1e6).toFixed(2)+'m'; if(a>=1e4) return '₦'+(v/1e3).toFixed(0)+'k'; return naira(v); };
+const qtyFmt = v => (Math.round((v||0)*100)/100).toLocaleString('en-NG');
+const todayISO = () => { const d = new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const fmtDate = s => { if(!s) return '—'; const d = new Date(String(s).slice(0,10)+'T00:00:00'); return isNaN(d) ? s : d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); };
+const monthKey = s => (s||'').slice(0,7);
+const monthLabel = k => { const [y,m] = k.split('-'); return new Date(+y,+m-1,1).toLocaleDateString('en-GB',{month:'short',year:'numeric'}); };
+const locById = id => S.locations.find(l=>l.id===id);
+const locName = id => locById(id)?.name || '(removed location)';
+const isStore = id => locById(id)?.type === 'storage';
+const itemCat = name => S.items.find(i=>i.name===name)?.category || '';
+function toast(msg, err){ const t = $('#toast'); t.textContent = msg; t.className = 'show' + (err?' err':''); clearTimeout(toast.t); toast.t = setTimeout(()=>t.className='', err?5000:3200); }
+const opts = (arr, sel, blank) => (blank!==undefined ? `<option value="">${h(blank)}</option>` : '') + arr.map(o => { const v = typeof o==='object'?o.v:o, l = typeof o==='object'?o.l:o; return `<option value="${h(v)}"${v===sel?' selected':''}>${h(l)}</option>`; }).join('');
+const locOpts = (sel, blank, onlyActive) => opts(S.locations.filter(l=>!onlyActive||l.status!=='Inactive'||l.id===sel).map(l=>({v:l.id,l:l.name+(l.type==='storage'?' (storage)':'')})), sel, blank);
+const matchList = (list, v) => list.find(x=>x.toLowerCase()===String(v||'').trim().toLowerCase());
+
+/* Runs a save against the sheet, then re-renders with the fresh data it returns. */
+async function run(action, payload, {btn, errEl, keepOpen} = {}){
+  let label;
+  if(btn){ btn.disabled = true; label = btn.textContent; btn.textContent = 'Saving…'; }
+  try{
+    const r = await api(action, payload); offline = false;
+    if(dlg.open && !keepOpen) dlg.close();
+    render(); if(r.message) toast(r.message);
+    return r;
+  }catch(e){
+    if(e.auth){ dlg.open && dlg.close(); USER = null; showConnect(e.message); return; }
+    if(errEl) errEl.textContent = e.message; else { toast(e.message, true); if(!dlg.open) render(); }
+  }finally{ if(btn && btn.isConnected){ btn.disabled = false; btn.textContent = label; } }
+}
+
+/* ---------- Calculations ---------- */
+const lineTotal = p => p.unitPrice ? (+p.qty||0)*(+p.unitPrice) : (+p.amountPaid||0);
+const paidOf = p => p.payment==='Paid' ? lineTotal(p) : Math.min(+p.amountPaid||0, lineTotal(p));
+const unitCost = p => (+p.qty) ? lineTotal(p)/(+p.qty) : 0;
+const countsOnHand = p => S.settings.onHand.includes(p.delivery);
+function computeStock(purchases = S.purchases, transfers = S.transfers){
+  const on = {}, inc = {};
+  const add = (m, l, i, q) => { (m[l] ||= {}); m[l][i] = (m[l][i]||0) + q; };
+  purchases.forEach(p => countsOnHand(p) ? add(on, p.loc, p.item, +p.qty||0) : add(inc, p.loc, p.item, +p.qty||0));
+  transfers.forEach(t => { add(on, t.from, t.item, -(+t.qty)); add(on, t.to, t.item, +t.qty); });
+  return {on, inc};
+}
+const stockAt = (st, loc, item) => (st.on[loc]?.[item]) || 0;
+function newNegative(after){
+  const before = computeStock();
+  for(const l in after.on) for(const i in after.on[l]){ const a = after.on[l][i], b = before.on[l]?.[i] || 0; if(a < -1e-9 && a < b - 1e-9) return {loc:l, item:i, qty:a}; }
+  return null;
+}
+function avgCosts(){
+  const a = {};
+  S.purchases.forEach(p => { const t = lineTotal(p); if(t>0 && +p.qty>0){ (a[p.item] ||= {t:0,q:0}); a[p.item].t += t; a[p.item].q += +p.qty; } });
+  const r = {}; for(const k in a) r[k] = a[k].t/a[k].q; return r;
+}
+const sumBy = (arr, f) => arr.reduce((s,x)=>s+f(x),0);
+
+/* ---------- Routing & shell ---------- */
+const VIEWS = { dashboard:{t:'Dashboard'}, stock:{t:'Stock by location'}, purchases:{t:'Purchases'}, transfers:{t:'Transfers'}, locations:{t:'Locations'}, settings:{t:'Lists and settings'} };
+function route(){ if(!S || !USER) return; const v = location.hash.slice(1); view = VIEWS[v] ? v : 'dashboard'; render(); }
+function renderNav(){
+  const counts = {purchases:S.purchases.length, transfers:S.transfers.length, locations:S.locations.length};
+  $('#nav').innerHTML = Object.entries(VIEWS).map(([k,v]) => `<a href="#${k}"${k===view?' aria-current="page"':''}>${v.t}${counts[k]!==undefined?`<small>${counts[k]}</small>`:''}</a>`).join('');
+  $('#orgName').textContent = S.settings.org;
+  $('#who').innerHTML = `<b>${h(USER.name)}</b><span>${h(USER.role[0].toUpperCase()+USER.role.slice(1))}</span>`;
+  document.title = 'Procurement tracker · ' + S.settings.org;
+  setSync();
+}
+function render(){
+  if(!S || !USER) return;
+  renderNav();
+  $('#main').innerHTML = ({dashboard:vDashboard, stock:vStock, purchases:vPurchases, transfers:vTransfers, locations:vLocations, settings:vSettings})[view]();
+  if(view==='purchases') bindFilters();
+}
+function topBar(title, sub, extra=''){
+  return `<div class="top"><div><h1>${h(title)}</h1>${sub?`<p>${sub}</p>`:''}</div>
+  <div class="actions">${extra}
+    ${can('importPurchases')?'<button class="btn" data-act="import">Import CSV</button>':''}
+    ${can('addTransfers')?'<button class="btn" data-act="transfer">Transfer stock</button>':''}
+    ${can('savePurchase')?'<button class="btn primary" data-act="purchase">New purchase</button>':''}</div></div>`;
+}
+
+/* ---------- Dashboard ---------- */
+function vDashboard(){
+  const P = S.purchases, st = computeStock(), avg = avgCosts();
+  const total = sumBy(P, lineTotal), paid = sumBy(P, paidOf), unpaid = total - paid;
+  const unitsBought = sumBy(P, p=>+p.qty||0);
+  let unitsOn = 0; for(const l in st.on) for(const i in st.on[l]) unitsOn += st.on[l][i];
+  const toPrice = P.filter(p=>lineTotal(p)<=0).length;
+  const activeLocs = S.locations.filter(l=>l.status!=='Inactive');
+  const pctPaid = total ? Math.round(paid/total*100) : 0;
+  return topBar('Dashboard', `As at ${fmtDate(todayISO())}`) + `<dl class="ledger">
+    <div><dt>Total spend</dt><dd>${nairaShort(total)}</dd><small>${P.length} purchase lines</small></div>
+    <div><dt>Paid</dt><dd>${nairaShort(paid)}</dd><small>${pctPaid}% of spend</small></div>
+    <div class="${unpaid>0?'warn':''}"><dt>Not yet paid</dt><dd>${nairaShort(unpaid)}</dd><small>part paid, outstanding, requisitioned</small></div>
+    <div><dt>Units on hand</dt><dd>${N(unitsOn)}</dd><small>${N(unitsBought)} bought in total</small></div>
+    <div><dt>Locations</dt><dd>${activeLocs.length}</dd><small>${S.locations.length} listed</small></div>
+    <div class="${toPrice>0?'warn':''}"><dt>Lines to price</dt><dd>${toPrice}</dd><small>no price or amount yet</small></div></dl>
+    <div class="panel" style="margin-bottom:18px"><div class="panel-head"><div><h2>What’s where</h2>
+      <p class="sub">Units on hand at each location, after transfers.${can('addTransfers')?' Click a number to move that item.':''}</p></div>
+      <a class="btn sm" href="#stock">Open stock view</a></div>${matrixHTML(st, activeLocs)}</div>
+    <div class="grid g2" style="margin-bottom:18px">${byLocationPanel(st, avg, activeLocs)}${trendPanel()}</div>
+    <div class="grid g3">${categoryPanel()}${attentionPanel(st)}</div>
+    <div class="grid g2" style="margin-top:18px">${topItemsPanel()}${feedPanel()}</div>`;
+}
+function matrixHTML(st, locs){
+  const items = [...new Set([...S.purchases.map(p=>p.item), ...S.transfers.map(t=>t.item)])];
+  const rows = items.map(i => ({i, cat:itemCat(i)||'Other', vals:locs.map(l=>({on:stockAt(st,l.id,i), inc:st.inc[l.id]?.[i]||0}))})).filter(r => r.vals.some(v=>v.on||v.inc));
+  if(!rows.length) return `<div class="empty">No stock yet. Add a purchase or import a CSV to see what’s where.</div>`;
+  const order = S.categories;
+  rows.sort((a,b)=> (order.indexOf(a.cat)+1||99)-(order.indexOf(b.cat)+1||99) || a.i.localeCompare(b.i));
+  const max = Math.max(1, ...rows.flatMap(r=>r.vals.map(v=>v.on)));
+  const mv = can('addTransfers');
+  let html = `<div class="matrix-wrap"><table class="matrix"><thead><tr><th class="item">Item</th>${locs.map(l=>`<th class="${l.type==='storage'?'store':''}">${h(l.name)}</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
+  let lastCat = null;
+  rows.forEach(r => {
+    if(r.cat !== lastCat){ html += `<tr><td class="cat" colspan="${locs.length+2}">${h(r.cat)}</td></tr>`; lastCat = r.cat; }
+    html += `<tr><td class="item">${h(r.i)}</td>` + r.vals.map((v,ix)=>{
+      const l = locs[ix], p = v.on>0 ? Math.round(12 + 80*Math.sqrt(v.on/max)) : 0;
+      const cls = ['cell', l.type==='storage'?'store':'', v.on<=0?'zero':'', p>55?'hot':''].join(' ');
+      const inc = v.inc ? `<span class="inc">+${qtyFmt(v.inc)} due</span>` : '';
+      const act = v.on>0 && mv ? `data-act="transfer" data-from="${h(l.id)}" data-item="${h(r.i)}" title="Move ${h(r.i)} from ${h(l.name)}" tabindex="0"` : 'style="cursor:default"';
+      return `<td class="${cls}" style="--p:${p}%" ${act}>${v.on>0?qtyFmt(v.on):(v.on<0?qtyFmt(v.on):'–')}${inc}</td>`;
+    }).join('') + `<td class="tot">${qtyFmt(sumBy(r.vals, v=>v.on))}</td></tr>`;
+  });
+  return html + `</tbody></table></div><div class="legend"><span><i style="background:var(--green)"></i>Centres</span><span><i style="background:var(--amber)"></i>Storage</span><span>“due” means bought but pending or in transit</span></div>`;
+}
+function byLocationPanel(st, avg, locs){
+  const rows = locs.map(l => { const spent = sumBy(S.purchases.filter(p=>p.loc===l.id), lineTotal);
+    let units = 0, value = 0; for(const i in (st.on[l.id]||{})){ const q = st.on[l.id][i]; units += q; value += q*(avg[i]||0); } return {l, spent, units, value}; });
+  const max = Math.max(1, ...rows.map(r=>r.value));
+  return `<div class="panel"><h2>By location</h2><p class="sub">Value on hand now (units × average cost). Spend shows where items were first bought.</p>
+  <div class="bars">${rows.map(r=>`<div class="bar-row"><span>${h(r.l.name)}<br><small class="muted">${N(r.units)} units · spent ${nairaShort(r.spent)}</small></span>
+    <div class="track"><div class="fill ${r.l.type==='storage'?'store':''}" style="width:${Math.max(0,r.value/max*100).toFixed(1)}%"></div></div><span class="val">${nairaShort(r.value)}</span></div>`).join('')}</div></div>`;
+}
+function trendPanel(){
+  const now = new Date(), months = [];
+  for(let k=11;k>=0;k--){ const d = new Date(now.getFullYear(), now.getMonth()-k, 1); months.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')); }
+  const data = months.map(m => { const ps = S.purchases.filter(p=>monthKey(p.date)===m); return {m, s:sumBy(ps,lineTotal), n:ps.length, u:sumBy(ps,p=>+p.qty||0)}; });
+  const max = Math.max(1, ...data.map(d=>d.s)), W = 560, H = 190, bw = W/12;
+  const bars = data.map((d,i)=>{ const bh = d.s ? Math.max(3,(d.s/max)*(H-40)) : 0, x = i*bw+6, y = H-22-bh;
+    return `<g><rect class="b" x="${x}" y="${y}" width="${bw-12}" height="${bh}" rx="3"><title>${monthLabel(d.m)}: ${naira(d.s)} · ${N(d.u)} units · ${d.n} lines</title></rect>
+    ${d.s?`<text x="${x+(bw-12)/2}" y="${y-5}" text-anchor="middle">${nairaShort(d.s).replace('₦','')}</text>`:''}<text x="${x+(bw-12)/2}" y="${H-6}" text-anchor="middle">${monthLabel(d.m).split(' ')[0]}</text></g>`; }).join('');
+  return `<div class="panel trend"><h2>Monthly spend</h2><p class="sub">Last 12 months. Hover a bar for units and lines.</p>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly spend, last 12 months"><line x1="0" x2="${W}" y1="${H-22}" y2="${H-22}" stroke="var(--line)"/>${bars}</svg></div>`;
+}
+function categoryPanel(){
+  const total = sumBy(S.purchases, lineTotal) || 1;
+  const cats = [...new Set([...S.categories, ...S.purchases.map(p=>p.category)])];
+  const rows = cats.map(c => ({c, s:sumBy(S.purchases.filter(p=>p.category===c), lineTotal)})).filter(r=>r.s>0).sort((a,b)=>b.s-a.s);
+  const max = Math.max(1, ...rows.map(r=>r.s));
+  return `<div class="panel"><h2>Spend by category</h2><p class="sub">Share of all spend.</p><div class="bars">${rows.map(r=>`<div class="bar-row"><span>${h(r.c)}</span>
+    <div class="track"><div class="fill" style="width:${(r.s/max*100).toFixed(1)}%"></div></div><span class="val">${nairaShort(r.s)}<small>${(r.s/total*100).toFixed(1)}%</small></span></div>`).join('') || '<div class="empty">No spend yet.</div>'}</div></div>`;
+}
+function attentionPanel(st){
+  const P = S.purchases;
+  const storeUnits = S.locations.filter(l=>l.type==='storage').reduce((s,l)=>s+Object.values(st.on[l.id]||{}).reduce((a,b)=>a+b,0),0);
+  const last = P.map(p=>p.date).filter(Boolean).sort().pop();
+  const items = [['Lines without a price', P.filter(p=>lineTotal(p)<=0).length, 'price'], ['Requisitioned, not yet paid', P.filter(p=>p.payment==='Requisitioned').length, 'Requisitioned'],
+    ['Outstanding or part paid', P.filter(p=>p.payment==='Outstanding'||p.payment==='Part paid').length, 'owing'], ['Deliveries pending or in transit', P.filter(p=>!countsOnHand(p)).length, 'incoming'],
+    ['Units held in storage', N(storeUnits), null], ['Last purchase logged', fmtDate(last), null]];
+  return `<div class="panel"><h2>Needs attention</h2><p class="sub">Click a count to see the lines.</p><ul class="att">${items.map(([l,v,k])=>{ const on = k && +v > 0;
+    return `<li><span>${l}</span>${on?`<button class="btn link on" data-act="attn" data-k="${k}">${v}</button>`:`<b>${v}</b>`}</li>`; }).join('')}</ul></div>`;
+}
+function topItemsPanel(){
+  const m = {}; S.purchases.forEach(p => { (m[p.item] ||= {s:0,u:0}); m[p.item].s += lineTotal(p); m[p.item].u += +p.qty||0; });
+  const rows = Object.entries(m).sort((a,b)=>b[1].s-a[1].s).slice(0,8);
+  return `<div class="panel"><h2>Top items by spend</h2><p class="sub">Across all locations.</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Item</th><th class="num">Units</th><th class="num">Avg cost</th><th class="num">Spend</th></tr></thead><tbody>
+  ${rows.map(([i,v])=>`<tr><td>${h(i)}<small>${h(itemCat(i))}</small></td><td class="num">${qtyFmt(v.u)}</td><td class="num">${naira(v.u?v.s/v.u:0)}</td><td class="num">${naira(v.s)}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function feedPanel(){
+  const by = n => n ? ' · by ' + h(n) : '';
+  const ev = [
+    ...S.purchases.map(p=>({d:p.date, k:p.id, html:`<b>${h(p.item)}</b> × ${qtyFmt(p.qty)} bought for ${h(locName(p.loc))}`, meta:`${h(p.id)} · ${naira(lineTotal(p))}${by(p.createdBy)}`})),
+    ...S.transfers.map(t=>({d:t.date, k:t.id, html:`<b>${h(t.item)}</b> × ${qtyFmt(t.qty)} moved from ${h(locName(t.from))} to ${h(locName(t.to))}`, meta:`${h(t.id)}${t.reference?' · '+h(t.reference):''}${by(t.createdBy)}`}))
+  ].sort((a,b)=> (b.d||'').localeCompare(a.d||'') || String(b.k).localeCompare(String(a.k))).slice(0,8);
+  return `<div class="panel"><h2>Recent activity</h2><p class="sub">Latest purchases and transfers. The full log is in the sheet’s Activity tab.</p><ul class="feed">${ev.map(e=>`<li>${e.html}<div class="meta">${fmtDate(e.d)} · ${e.meta}</div></li>`).join('') || '<li class="muted">Nothing yet.</li>'}</ul></div>`;
+}
+
+/* ---------- Stock view ---------- */
+function vStock(){
+  const st = computeStock(), avg = avgCosts(), mv = can('addTransfers');
+  const chips = `<div class="chips"><button class="chip" data-act="stockloc" data-id="all" aria-pressed="${stockLoc==='all'}">All locations</button>${S.locations.map(l=>
+    `<button class="chip ${l.type==='storage'?'store':''}" data-act="stockloc" data-id="${h(l.id)}" aria-pressed="${stockLoc===l.id}">${h(l.name)}</button>`).join('')}</div>`;
+  if(stockLoc==='all' || !locById(stockLoc)){ stockLoc = 'all';
+    return topBar('Stock by location','Pick a location to see its items, or use the grid to compare.') + chips + `<div class="panel">${matrixHTML(st, S.locations.filter(l=>l.status!=='Inactive'))}</div>`; }
+  const l = locById(stockLoc);
+  const items = [...new Set([...Object.keys(st.on[l.id]||{}), ...Object.keys(st.inc[l.id]||{})])].map(i=>({i, on:stockAt(st,l.id,i), inc:st.inc[l.id]?.[i]||0})).filter(r=>r.on||r.inc)
+    .sort((a,b)=>itemCat(a.i).localeCompare(itemCat(b.i))||a.i.localeCompare(b.i));
+  const totU = sumBy(items,r=>r.on), totV = sumBy(items,r=>r.on*(avg[r.i]||0));
+  const info = [l.type==='storage'?'Storage':'Centre', l.state, (l.sites||[]).join(', '), l.contact && ('Contact: '+l.contact+(l.phone?' ('+l.phone+')':''))].filter(Boolean).map(h).join(' · ');
+  return topBar(l.name, info) + chips + `<div class="panel"><div class="panel-head"><div><h2>${N(totU)} units on hand</h2><p class="sub">Worth about ${naira(totV)} at average cost.</p></div>
+    <div class="actions">${can('savePurchase')?`<button class="btn sm" data-act="purchase" data-loc="${h(l.id)}">New purchase here</button>`:''}${mv?`<button class="btn sm" data-act="transfer" data-from="${h(l.id)}">Transfer from here</button><button class="btn sm" data-act="transfer" data-to="${h(l.id)}">Send stock here</button>`:''}</div></div>
+    ${items.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Item</th><th>Category</th><th class="num">On hand</th><th class="num">Due</th><th class="num">Avg cost</th><th class="num">Value</th><th></th></tr></thead><tbody>
+    ${items.map(r=>`<tr><td>${h(r.i)}</td><td class="muted">${h(itemCat(r.i))}</td><td class="num"><b>${qtyFmt(r.on)}</b></td><td class="num muted">${r.inc?qtyFmt(r.inc):''}</td><td class="num">${naira(avg[r.i])}</td><td class="num">${naira(r.on*(avg[r.i]||0))}</td>
+      <td class="acts">${r.on>0&&mv?`<button class="btn sm" data-act="transfer" data-from="${h(l.id)}" data-item="${h(r.i)}">Move</button>`:''}</td></tr>`).join('')}
+    </tbody><tfoot><tr><td colspan="2">Total</td><td class="num">${qtyFmt(totU)}</td><td></td><td></td><td class="num">${naira(totV)}</td><td></td></tr></tfoot></table></div>`
+    : `<div class="empty">Nothing at ${h(l.name)} yet.${mv?`<br><button class="btn" data-act="transfer" data-to="${h(l.id)}">Send stock here</button>`:''}</div>`}</div>`;
+}
+
+/* ---------- Purchases ---------- */
+function filteredPurchases(){
+  const q = F.q.trim().toLowerCase();
+  return S.purchases.filter(p => (!F.loc || p.loc===F.loc) && (!F.cat || p.category===F.cat) && (!F.month || monthKey(p.date)===F.month) &&
+    (!F.pay || (F.pay==='owing' ? (p.payment==='Outstanding'||p.payment==='Part paid') : F.pay==='price' ? lineTotal(p)<=0 : p.payment===F.pay)) &&
+    (!F.del || (F.del==='incoming' ? !countsOnHand(p) : p.delivery===F.del)) &&
+    (!q || [p.id,p.item,p.spec,p.site,p.reference,p.notes,locName(p.loc),p.category,p.createdBy].join(' ').toLowerCase().includes(q))
+  ).sort((a,b)=> (b.date||'').localeCompare(a.date||'') || String(b.id).localeCompare(String(a.id)));
+}
+function vPurchases(){
+  const months = [...new Set(S.purchases.map(p=>monthKey(p.date)).filter(Boolean))].sort().reverse();
+  return topBar('Purchases', can('savePurchase') ? 'Every purchase line. Edit a line to correct it; stock and totals update for everyone.' : 'Every purchase line.', `<button class="btn" data-act="exportPurchases">Export CSV</button>`) +
+    `<div class="panel"><div class="filters">
+      <input type="search" id="fq" placeholder="Search item, reference, notes…" value="${h(F.q)}" aria-label="Search purchases">
+      <select id="floc" aria-label="Location">${locOpts(F.loc,'All locations')}</select>
+      <select id="fcat" aria-label="Category">${opts(S.categories,F.cat,'All categories')}</select>
+      <select id="fmonth" aria-label="Month">${opts(months.map(m=>({v:m,l:monthLabel(m)})),F.month,'All months')}</select>
+      <select id="fpay" aria-label="Payment">${opts([...S.payments,{v:'owing',l:'Outstanding or part paid'},{v:'price',l:'Without a price'}],F.pay,'Any payment')}</select>
+      <select id="fdel" aria-label="Delivery">${opts([...S.deliveries,{v:'incoming',l:'Not yet on hand'}],F.del,'Any delivery')}</select>
+      ${Object.values(F).some(Boolean)?'<button class="btn sm" data-act="clearFilters">Clear filters</button>':''}
+    </div><div id="ptable">${purchaseTable()}</div></div>`;
+}
+function purchaseTable(){
+  const rows = filteredPurchases();
+  if(!rows.length) return `<div class="empty">${S.purchases.length?'No purchases match these filters.':'No purchases yet.'}${can('savePurchase')?'<br><button class="btn primary" data-act="purchase">New purchase</button>':''}</div>`;
+  const payTag = p => `<span class="tag ${p.payment==='Paid'?'ok':p.payment==='Part paid'||p.payment==='Outstanding'?'bad':'wait'}">${h(p.payment||'—')}</span>`;
+  const delTag = p => `<span class="tag ${countsOnHand(p)?'ok':'wait'}">${h(p.delivery||'—')}</span>`;
+  const ed = can('savePurchase');
+  return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ID</th><th>Date</th><th>Location</th><th>Item</th><th class="num">Qty</th><th class="num">Unit cost</th><th class="num">Line total</th><th>Payment</th><th>Delivery</th><th>Reference</th><th></th></tr></thead><tbody>
+  ${rows.map(p=>`<tr><td class="muted">${h(p.id)}${p.createdBy?`<small>${h(p.createdBy)}</small>`:''}</td><td style="white-space:nowrap">${fmtDate(p.date)}</td><td>${h(locName(p.loc))}${p.site&&p.site!==locName(p.loc)?`<small>${h(p.site)}</small>`:''}</td>
+    <td>${h(p.item)}<small>${h([p.spec,p.category].filter(Boolean).join(' · '))}</small></td><td class="num">${qtyFmt(p.qty)} <span class="muted">${h(p.unit||'')}</span></td>
+    <td class="num">${lineTotal(p)>0?naira(unitCost(p)):'<span class="tag wait">To price</span>'}</td><td class="num"><b>${naira(lineTotal(p))}</b></td>
+    <td>${payTag(p)}</td><td>${delTag(p)}</td><td class="muted">${h(p.reference)}${p.notes?`<small title="${h(p.notes)}">Note: ${h(p.notes.length>40?p.notes.slice(0,40)+'…':p.notes)}</small>`:''}</td>
+    <td class="acts">${ed?`<button class="btn sm" data-act="editPurchase" data-id="${h(p.id)}">Edit</button>`:''}</td></tr>`).join('')}
+  </tbody><tfoot><tr><td colspan="4">${rows.length} lines</td><td class="num">${qtyFmt(sumBy(rows,p=>+p.qty||0))}</td><td></td><td class="num">${naira(sumBy(rows,lineTotal))}</td><td colspan="4"></td></tr></tfoot></table></div>`;
+}
+function bindFilters(){
+  const map = {fq:'q',floc:'loc',fcat:'cat',fmonth:'month',fpay:'pay',fdel:'del'};
+  Object.entries(map).forEach(([id,k]) => { const el = $('#'+id); el.addEventListener(id==='fq'?'input':'change', () => { F[k] = el.value; if(id==='fq') $('#ptable').innerHTML = purchaseTable(); else render(); }); });
+}
+
+/* ---------- Transfers ---------- */
+function vTransfers(){
+  const avg = avgCosts(), rv = can('reverseTransfer');
+  const rows = [...S.transfers].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||String(b.id).localeCompare(String(a.id)));
+  return topBar('Transfers','Stock moved between locations, including dispatches from storage.', `<button class="btn" data-act="exportTransfers">Export CSV</button>`) +
+    `<div class="panel">${rows.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ID</th><th>Date</th><th>From</th><th>To</th><th>Item</th><th class="num">Qty</th><th class="num">Value</th><th>Reference</th><th>Notes</th><th>By</th><th></th></tr></thead><tbody>
+    ${rows.map(t=>`<tr><td class="muted">${h(t.id)}</td><td style="white-space:nowrap">${fmtDate(t.date)}</td><td>${h(locName(t.from))}</td><td>${h(locName(t.to))}</td><td>${h(t.item)}</td>
+      <td class="num"><b>${qtyFmt(t.qty)}</b></td><td class="num">${naira(t.qty*(avg[t.item]||0))}</td><td class="muted">${h(t.reference)}</td><td class="muted">${h(t.notes)}</td><td class="muted">${h(t.createdBy)}</td>
+      <td class="acts">${rv?`<button class="btn sm danger" data-act="undoTransfer" data-id="${h(t.id)}">Reverse</button>`:''}</td></tr>`).join('')}
+    </tbody></table></div>`:`<div class="empty">No transfers yet. Move stock from storage to a centre, or between centres.${can('addTransfers')?'<br><button class="btn primary" data-act="transfer">Transfer stock</button>':''}</div>`}</div>`;
+}
+
+/* ---------- Locations ---------- */
+function vLocations(){
+  const st = computeStock(), ed = can('saveLocation');
+  return topBar('Locations','Centres and storage. New locations appear in every form and summary straight away.', ed?`<button class="btn" data-act="newLocation">Add location</button>`:'') +
+  `<div class="panel"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Location</th><th>Type</th><th>State</th><th>Centres / sites</th><th>Contact</th><th>Status</th><th class="num">Units on hand</th><th class="num">Spent here</th><th></th></tr></thead><tbody>
+  ${S.locations.map(l=>{ const u = Object.values(st.on[l.id]||{}).reduce((a,b)=>a+b,0), s = sumBy(S.purchases.filter(p=>p.loc===l.id),lineTotal);
+    return `<tr><td><b>${h(l.name)}</b>${l.address?`<small>${h(l.address)}</small>`:''}</td><td>${l.type==='storage'?'<span class="tag wait">Storage</span>':'<span class="tag">Centre</span>'}</td><td>${h(l.state)}</td>
+    <td class="muted">${h((l.sites||[]).join(', '))}</td><td>${h(l.contact)}${l.phone?`<small>${h(l.phone)}</small>`:''}</td><td><span class="tag ${l.status==='Inactive'?'':'ok'}">${h(l.status||'Active')}</span></td>
+    <td class="num">${qtyFmt(u)}</td><td class="num">${naira(s)}</td><td class="acts"><button class="btn sm" data-act="viewStock" data-id="${h(l.id)}">Stock</button>${ed?` <button class="btn sm" data-act="editLocation" data-id="${h(l.id)}">Edit</button>`:''}</td></tr>`; }).join('')}
+  </tbody></table></div></div>`;
+}
+
+/* ---------- Settings ---------- */
+function used(kind, name){
+  if(kind==='categories') return S.purchases.some(p=>p.category===name) || S.items.some(i=>i.category===name);
+  if(kind==='items') return S.purchases.some(p=>p.item===name) || S.transfers.some(t=>t.item===name);
+  if(kind==='units') return S.purchases.some(p=>p.unit===name);
+  if(kind==='payments') return S.purchases.some(p=>p.payment===name);
+  if(kind==='deliveries') return S.purchases.some(p=>p.delivery===name);
+}
+const inp = 'border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:5px 8px';
+function simpleList(kind, title, help){
+  return `<div class="panel"><h2>${title}</h2><p class="sub">${help}</p><div class="list-edit">${S[kind].map((v,ix)=>`<div class="row">
+    <input type="text" value="${h(v)}" data-rename="${kind}" data-old="${h(v)}" aria-label="${title} ${ix+1}">
+    ${kind==='deliveries'?`<label class="check"><input type="checkbox" data-onhand="${h(v)}" ${S.settings.onHand.includes(v)?'checked':''}> On hand</label>`:''}
+    <button class="btn sm" data-act="delListItem" data-kind="${kind}" data-v="${h(v)}" ${used(kind,v)?'disabled title="In use"':''} aria-label="Remove ${h(v)}">Remove</button></div>`).join('')}</div>
+    <div class="add-row"><input type="text" id="add-${kind}" placeholder="Add new…"><button class="btn sm" data-act="addListItem" data-kind="${kind}">Add</button></div></div>`;
+}
+function vSettings(){
+  const admin = USER.role === 'admin';
+  const teamLink = location.origin + location.pathname + '?api=' + encodeURIComponent(CONN.api);
+  const hasOld = (()=>{ try{ return !!localStorage.getItem(OLD_KEY); }catch(_){ return false; } })();
+  let html = topBar('Lists and settings', admin ? 'Dropdown choices, people, organisation name and your data.' : 'Your connection and exports. Ask an admin to change lists or locations.') +
+  `<div class="grid g2" style="margin-bottom:18px">
+    <div class="panel"><h2>Connection</h2><p class="sub">Signed in as ${h(USER.name)} (${h(USER.role)}). Data lives in your team’s Google Sheet.</p>
+      <div class="f"><label>Team link</label><div class="copyrow"><input readonly value="${h(teamLink)}" id="teamLink"><button class="btn sm" data-act="copyLink">Copy</button></div>
+      <div class="hint">Send this to staff. They open it and only need to type their access code.</div></div></div>
+    <div class="panel"><h2>Exports and backup</h2><p class="sub">The sheet is the master copy. These are snapshots you can keep or share.</p>
+      <div class="actions"><button class="btn" data-act="backup">Download backup</button><button class="btn" data-act="exportPurchases">Purchases CSV</button>
+      <button class="btn" data-act="exportStock">Stock CSV</button><button class="btn" data-act="exportTransfers">Transfers CSV</button>
+      ${admin?'<button class="btn danger" data-act="restore">Restore a backup to the sheet</button>':''}
+      ${admin&&hasOld?'<button class="btn" data-act="migrateOld">Copy data from the earlier offline version</button>':''}</div></div>
+  </div>`;
+  if(!admin) return html;
+  html += `<div class="grid g2" style="margin-bottom:18px">
+    <div class="panel"><h2>Organisation</h2><p class="sub">Shown in the sidebar.</p>
+      <div class="f"><label for="orgInput">Organisation name</label><input id="orgInput" value="${h(S.settings.org)}"></div></div>
+    ${peoplePanel()}</div>
+  <div class="panel" style="margin-bottom:18px"><h2>Items</h2><p class="sub">Each item belongs to a category and has a default unit. Renaming an item updates every purchase and transfer.</p>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Item</th><th>Category</th><th>Default unit</th><th></th></tr></thead><tbody>
+    ${S.items.map(it=>`<tr><td><input type="text" value="${h(it.name)}" data-itemname="${h(it.name)}" aria-label="Item name" style="width:100%;${inp}"></td>
+      <td><select data-itemcat="${h(it.name)}" aria-label="Category" style="${inp}">${opts([...new Set([...S.categories, it.category].filter(Boolean))],it.category)}</select></td>
+      <td><select data-itemunit="${h(it.name)}" aria-label="Unit" style="${inp}">${opts([...new Set([...S.units, it.unit].filter(Boolean))],it.unit)}</select></td>
+      <td class="acts"><button class="btn sm" data-act="delItem" data-name="${h(it.name)}" ${used('items',it.name)?'disabled title="In use"':''}>Remove</button></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="add-row"><input type="text" id="newItemName" placeholder="New item name"><select id="newItemCat">${opts(S.categories,S.categories[0])}</select><select id="newItemUnit">${opts(S.units,'Units')}</select><button class="btn sm" data-act="addItem">Add item</button></div></div>
+  <div class="grid g2">
+    ${simpleList('categories','Categories','Renaming a category updates its items and purchases.')}
+    ${simpleList('units','Units','How quantities are counted.')}
+    ${simpleList('payments','Payment statuses','“Paid” lines count fully as paid; others count only the amount paid.')}
+    ${simpleList('deliveries','Delivery statuses','Ticked statuses count as stock on hand; the rest show as due.')}
+  </div>`;
+  return html;
+}
+function peoplePanel(){
+  const users = S.users || [];
+  return `<div class="panel"><h2>People</h2><p class="sub">Each person signs in with their own code, so the sheet records who did what. Editors can add purchases, imports, transfers and locations; viewers can only look.</p>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Role</th><th>Code</th><th></th></tr></thead><tbody>
+    ${users.map(u=>`<tr class="${u.active?'':'ro'}"><td>${h(u.name)}${u.active?'':'<small>Inactive</small>'}</td><td>${h(u.role)}</td><td><code>${h(u.code)}</code></td>
+      <td class="acts"><button class="btn sm" data-act="editUser" data-code="${h(u.code)}">Edit</button></td></tr>`).join('')}
+    </tbody></table></div><div class="add-row"><input type="text" id="newUserName" placeholder="Name"><select id="newUserRole">${opts(['editor','viewer','admin'],'editor')}</select><button class="btn sm" data-act="addUser">Add person</button></div></div>`;
+}
+function userForm(u){
+  openDlg('Edit ' + u.name, `<div class="form">
+    <div class="f"><label for="u_name">Name</label><input id="u_name" value="${h(u.name)}"></div>
+    <div class="f"><label for="u_role">Role</label><select id="u_role">${opts(['admin','editor','viewer'],u.role)}</select></div>
+    <label class="check full"><input type="checkbox" id="u_active" ${u.active?'checked':''}> Active (untick to block this code)</label>
+    <div class="full muted" style="font-size:13px">Access code: <code>${h(u.code)}</code>. To issue a new code, untick Active here and add the person again.</div>
+    <div class="full err" id="u_err" style="color:var(--red)"></div></div>`,
+    `<button class="btn" data-close>Cancel</button><button class="btn primary" id="u_save">Save changes</button>`);
+  dlg.querySelector('#u_save').onclick = e => run('userSave', {key:u.code, name:val('u_name'), role:val('u_role'), active:dlg.querySelector('#u_active').checked}, {btn:e.target, errEl:dlg.querySelector('#u_err')});
+}
+
+/* ---------- Dialog helpers ---------- */
+const dlg = $('#dlg');
+function openDlg(title, body, foot){
+  dlg.innerHTML = `<div class="dlg-head"><h3>${h(title)}</h3><button class="btn sm" data-close aria-label="Close">Close</button></div><div class="dlg-body">${body}</div>${foot?`<div class="dlg-foot">${foot}</div>`:''}`;
+  dlg.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>dlg.close());
+  if(!dlg.open) dlg.showModal();
+}
+const val = id => dlg.querySelector('#'+id)?.value?.trim() ?? '';
+const numVal = id => { const v = val(id).replace(/[,₦\s]/g,''); return v==='' ? null : +v; };
+
+/* ---------- Purchase form ---------- */
+function purchaseForm(p){
+  const isNew = !p || !p.id; p = p || {date:todayISO(), loc:'', qty:1, unit:'Units', payment:S.payments[0]||'Paid', delivery:S.deliveries[0]||'Delivered'};
+  const loc = locById(p.loc);
+  openDlg(isNew?'New purchase':'Edit '+p.id, `<form class="form" autocomplete="off" onsubmit="return false">
+    <div class="f"><label for="p_date">Date</label><input type="date" id="p_date" value="${h(p.date)}" required></div>
+    <div class="f"><label for="p_loc">Location</label><select id="p_loc" required>${locOpts(p.loc,'Choose a location',true)}</select></div>
+    <div class="f"><label for="p_site">Centre / site</label><input id="p_site" list="siteList" value="${h(p.site)}"><datalist id="siteList">${(loc?.sites||[]).map(s=>`<option value="${h(s)}">`).join('')}</datalist></div>
+    <div class="f"><label for="p_item">Item</label><input id="p_item" list="itemList" value="${h(p.item)}" required placeholder="Pick or type a new item"><datalist id="itemList">${S.items.map(i=>`<option value="${h(i.name)}">`).join('')}</datalist></div>
+    <div class="f"><label for="p_cat">Category</label><input id="p_cat" list="catList" value="${h(p.category||itemCat(p.item))}" required><datalist id="catList">${S.categories.map(c=>`<option value="${h(c)}">`).join('')}</datalist></div>
+    <div class="f"><label for="p_spec">Brand / specification</label><input id="p_spec" value="${h(p.spec)}"></div>
+    <div class="f"><label for="p_qty">Quantity</label><input type="number" id="p_qty" min="0" step="any" value="${h(p.qty)}" required></div>
+    <div class="f"><label for="p_unit">Unit</label><select id="p_unit">${opts([...new Set([...S.units, p.unit].filter(Boolean))],p.unit)}</select></div>
+    <div class="f"><label for="p_price">Unit price (₦)</label><input type="number" id="p_price" min="0" step="any" value="${h(p.unitPrice??'')}"><div class="hint">Enter a unit price, or just the amount paid.</div></div>
+    <div class="f"><label for="p_paid">Amount paid (₦)</label><input type="number" id="p_paid" min="0" step="any" value="${h(p.amountPaid??'')}"></div>
+    <div class="f"><label for="p_pay">Payment</label><select id="p_pay">${opts(S.payments,p.payment)}</select></div>
+    <div class="f"><label for="p_del">Delivery</label><select id="p_del">${opts(S.deliveries,p.delivery)}</select></div>
+    <div class="f full"><label for="p_ref">Reference</label><input id="p_ref" value="${h(p.reference)}" placeholder="Invoice, requisition or batch"></div>
+    <div class="f full"><label for="p_notes">Notes</label><textarea id="p_notes">${h(p.notes)}</textarea></div>
+    <div class="full calc" id="p_calc"></div>${!isNew&&p.createdBy?`<div class="full muted" style="font-size:13px">Added by ${h(p.createdBy)}${p.updatedBy?`, last edited by ${h(p.updatedBy)}`:''}</div>`:''}<div class="full err" id="p_err" style="color:var(--red)"></div></form>`,
+    `${!isNew&&USER.role==='admin'?`<button class="btn danger" id="p_delete" style="margin-right:auto">Delete line</button>`:''}<button class="btn" data-close>Cancel</button><button class="btn primary" id="p_save">${isNew?'Add purchase':'Save changes'}</button>`);
+  const calc = () => { const q = numVal('p_qty')||0, pr = numVal('p_price'), pd = numVal('p_paid'); const t = pr ? q*pr : (pd||0);
+    dlg.querySelector('#p_calc').innerHTML = `<span>Line total <b>${naira(t)}</b></span><span>Unit cost <b>${q&&t?naira(t/q):'—'}</b></span>${pr&&pd&&Math.abs(q*pr-pd)>0.5?`<span class="muted">Paid ${naira(pd)} of ${naira(q*pr)}</span>`:''}`; };
+  ['p_qty','p_price','p_paid'].forEach(id=>dlg.querySelector('#'+id).addEventListener('input',calc)); calc();
+  dlg.querySelector('#p_loc').addEventListener('change', e => { const l = locById(e.target.value);
+    dlg.querySelector('#siteList').innerHTML = (l?.sites||[]).map(s=>`<option value="${h(s)}">`).join('');
+    if(l && (!val('p_site') || isNew)) dlg.querySelector('#p_site').value = (l.sites||[])[0] || l.name;
+    if(l?.type==='storage' && isNew && S.deliveries.includes('In storage')) dlg.querySelector('#p_del').value = 'In storage'; });
+  dlg.querySelector('#p_item').addEventListener('change', e => { const it = S.items.find(i=>i.name.toLowerCase()===e.target.value.trim().toLowerCase());
+    if(it){ e.target.value = it.name; dlg.querySelector('#p_cat').value = it.category; if(S.units.includes(it.unit)) dlg.querySelector('#p_unit').value = it.unit; } });
+  const errEl = dlg.querySelector('#p_err');
+  dlg.querySelector('#p_save').onclick = e => {
+    const rec = {date:val('p_date'), loc:val('p_loc'), site:val('p_site'), item:val('p_item'), category:val('p_cat'), spec:val('p_spec'),
+      qty:numVal('p_qty'), unit:val('p_unit'), unitPrice:numVal('p_price'), amountPaid:numVal('p_paid'), payment:val('p_pay'), delivery:val('p_del'), reference:val('p_ref'), notes:val('p_notes')};
+    if(!rec.date) return errEl.textContent = 'Add the purchase date.'; if(!rec.loc) return errEl.textContent = 'Choose a location.';
+    if(!rec.item) return errEl.textContent = 'Add the item.'; if(!rec.category) return errEl.textContent = 'Add a category.';
+    if(!(rec.qty>0)) return errEl.textContent = 'Quantity must be more than zero.';
+    if(!isNew){ const neg = newNegative(computeStock(S.purchases.map(x=>x.id===p.id?{...x,...rec}:x)));
+      if(neg) return errEl.textContent = `This change would leave ${qtyFmt(neg.qty)} ${neg.item} at ${locName(neg.loc)}, because some were already transferred out. Reverse those transfers first.`; }
+    run('savePurchase', {purchase:{...rec, id:isNew?'':p.id}}, {btn:e.target, errEl});
+  };
+  dlg.querySelector('#p_delete')?.addEventListener('click', e => {
+    const neg = newNegative(computeStock(S.purchases.filter(x=>x.id!==p.id)));
+    if(neg) return errEl.textContent = `Can’t delete: ${neg.item} from this line has already been transferred out of ${locName(neg.loc)}. Reverse those transfers first.`;
+    if(!confirm(`Delete ${p.id} (${p.item} × ${qtyFmt(p.qty)}) from the sheet? This can’t be undone here.`)) return;
+    run('deletePurchase', {id:p.id}, {btn:e.target, errEl});
+  });
+}
+
+/* ---------- Transfer form ---------- */
+function transferForm(pre={}){
+  const st = computeStock();
+  const active = S.locations.filter(l=>l.status!=='Inactive');
+  const lo = active.map(l=>({v:l.id,l:l.name+(l.type==='storage'?' (storage)':'')}));
+  const defFrom = pre.from || (pre.to ? '' : (S.locations.find(l=>l.type==='storage')?.id || ''));
+  openDlg('Transfer stock', `<div class="form">
+    <div class="f"><label for="t_from">From</label><select id="t_from">${opts(lo, defFrom, 'Choose where it’s coming from')}</select></div>
+    <div class="f"><label for="t_to">To</label><select id="t_to">${opts(lo, pre.to||'', 'Choose where it’s going')}</select></div>
+    <div class="f"><label for="t_date">Date</label><input type="date" id="t_date" value="${todayISO()}"></div>
+    <div class="f"><label for="t_ref">Reference</label><input id="t_ref" placeholder="Waybill or dispatch note"></div>
+    <div class="f full"><label>Items to move</label><div class="lines" id="t_lines"></div><button class="btn sm" id="t_add" style="margin-top:8px">Add another item</button></div>
+    <div class="f full"><label for="t_notes">Notes</label><textarea id="t_notes" placeholder="Who carried it, condition, etc."></textarea></div>
+    <div class="full err" id="t_err" style="color:var(--red)"></div></div>`,
+    `<button class="btn" data-close>Cancel</button><button class="btn primary" id="t_save">Move stock</button>`);
+  const linesEl = dlg.querySelector('#t_lines');
+  const available = () => Object.entries(st.on[val('t_from')]||{}).filter(([,q])=>q>0).sort((a,b)=>a[0].localeCompare(b[0]));
+  const addLine = (item='') => {
+    const av = available(), div = document.createElement('div'); div.className = 'line';
+    div.innerHTML = `<select aria-label="Item">${av.length?opts(av.map(([i,q])=>({v:i,l:`${i} (${qtyFmt(q)} available)`})), item, 'Choose an item'):'<option value="">Nothing in stock here</option>'}</select>
+      <input type="number" min="0" step="any" placeholder="Qty" aria-label="Quantity"><button class="btn sm" aria-label="Remove line">Remove</button>`;
+    div.querySelector('button').onclick = e => { e.preventDefault(); div.remove(); if(!linesEl.children.length) addLine(); };
+    linesEl.appendChild(div);
+  };
+  const resetLines = () => { linesEl.innerHTML = ''; addLine(pre.item||''); pre.item = ''; };
+  resetLines();
+  dlg.querySelector('#t_from').onchange = resetLines;
+  dlg.querySelector('#t_add').onclick = e => { e.preventDefault(); addLine(); };
+  dlg.querySelector('#t_save').onclick = e => {
+    const errEl = dlg.querySelector('#t_err'), err = m => errEl.textContent = m;
+    const from = val('t_from'), to = val('t_to'), date = val('t_date');
+    if(!from || !to) return err('Choose both locations.'); if(from===to) return err('From and To must be different locations.'); if(!date) return err('Add a date.');
+    const lines = [...linesEl.children].map(d=>({item:d.querySelector('select').value, qty:+d.querySelector('input').value})).filter(l=>l.item||l.qty);
+    if(!lines.length) return err('Add at least one item.');
+    const need = {};
+    for(const l of lines){ if(!l.item) return err('Choose an item on every line.'); if(!(l.qty>0)) return err(`Enter a quantity for ${l.item}.`); need[l.item] = (need[l.item]||0)+l.qty; }
+    for(const i in need){ const have = stockAt(st, from, i); if(need[i] > have + 1e-9) return err(`${locName(from)} has only ${qtyFmt(have)} ${i}.`); }
+    run('addTransfers', {from, to, date, reference:val('t_ref'), notes:val('t_notes'), lines}, {btn:e.target, errEl});
+  };
+}
+
+/* ---------- Location form ---------- */
+function locationForm(l){
+  const isNew = !l; l = l || {name:'', state:'', sites:[], type:'centre', address:'', contact:'', phone:'', status:'Active', notes:''};
+  const inUse = !isNew && (S.purchases.some(p=>p.loc===l.id) || S.transfers.some(t=>t.from===l.id||t.to===l.id));
+  openDlg(isNew?'Add location':'Edit '+l.name, `<form class="form" onsubmit="return false">
+    <div class="f"><label for="l_name">Location name</label><input id="l_name" value="${h(l.name)}" required placeholder="e.g. Owerri (Imo)"></div>
+    <div class="f"><label for="l_type">Type</label><select id="l_type">${opts([{v:'centre',l:'Centre'},{v:'storage',l:'Storage / warehouse'}],l.type)}</select></div>
+    <div class="f"><label for="l_state">State</label><input id="l_state" value="${h(l.state)}"></div>
+    <div class="f"><label for="l_status">Status</label><select id="l_status">${opts(['Active','Inactive'],l.status)}</select><div class="hint">Inactive locations are hidden from forms and the grid.</div></div>
+    <div class="f full"><label for="l_sites">Centres / sites</label><input id="l_sites" value="${h((l.sites||[]).join(', '))}"><div class="hint">Separate several with commas.</div></div>
+    <div class="f full"><label for="l_addr">Address</label><input id="l_addr" value="${h(l.address)}"></div>
+    <div class="f"><label for="l_contact">Contact person</label><input id="l_contact" value="${h(l.contact)}"></div>
+    <div class="f"><label for="l_phone">Phone</label><input id="l_phone" value="${h(l.phone)}" inputmode="tel"></div>
+    <div class="f full"><label for="l_notes">Notes</label><textarea id="l_notes">${h(l.notes)}</textarea></div>
+    <div class="full err" id="l_err" style="color:var(--red)"></div></form>`,
+    `${!isNew&&USER.role==='admin'?`<button class="btn danger" id="l_del" style="margin-right:auto" ${inUse?'disabled title="Has purchases or transfers. Set it to Inactive instead."':''}>Delete location</button>`:''}<button class="btn" data-close>Cancel</button><button class="btn primary" id="l_save">${isNew?'Add location':'Save changes'}</button>`);
+  const errEl = dlg.querySelector('#l_err');
+  dlg.querySelector('#l_save').onclick = e => {
+    const name = val('l_name'); if(!name) return errEl.textContent = 'Add a location name.';
+    if(S.locations.some(x=>x.name.toLowerCase()===name.toLowerCase() && x.id!==l.id)) return errEl.textContent = 'A location with this name already exists.';
+    run('saveLocation', {location:{id:l.id||'', name, type:val('l_type'), state:val('l_state'), status:val('l_status'), sites:val('l_sites').split(',').map(s=>s.trim()).filter(Boolean),
+      address:val('l_addr'), contact:val('l_contact'), phone:val('l_phone'), notes:val('l_notes')}}, {btn:e.target, errEl});
+  };
+  dlg.querySelector('#l_del')?.addEventListener('click', e => { if(confirm(`Delete ${l.name}?`)) run('deleteLocation', {id:l.id}, {btn:e.target, errEl}); });
+}
+
+/* ---------- CSV ---------- */
+function parseCSV(text){
+  text = text.replace(/^\uFEFF/,''); const rows = []; let row = [], f = '', q = false;
+  const first = text.split('\n')[0];
+  const delim = (first.match(/;/g)||[]).length > (first.match(/,/g)||[]).length ? ';' : ',';
+  for(let i=0;i<text.length;i++){ const c = text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){ f+='"'; i++; } else q = false; } else f += c; }
+    else if(c==='"') q = true; else if(c===delim){ row.push(f); f=''; }
+    else if(c==='\n' || c==='\r'){ if(c==='\r' && text[i+1]==='\n') i++; row.push(f); rows.push(row); row=[]; f=''; }
+    else f += c; }
+  if(f!=='' || row.length){ row.push(f); rows.push(row); }
+  return rows.filter(r=>r.some(c=>c.trim()!==''));
+}
+const csvCell = v => { v = v==null ? '' : String(v); return /[",\n\r]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
+function download(name, text, type='text/csv'){
+  const blob = new Blob([type==='text/csv'?'\uFEFF'+text:text], {type:type+';charset=utf-8'}); const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+const toCSV = (head, rows) => [head, ...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');
+const CSV_COLS = ['Date','Location','Centre / site','Category','Item','Brand / specification','Qty','Unit','Unit price','Amount paid','Payment','Delivery','Reference','Notes'];
+const ALIAS = {
+  date:['date','purchasedate','dateofpurchase','datebought'], loc:['location','loc','branch','destination','state'], site:['centresite','centre','center','site','centersite','centrename'],
+  category:['category','cat','group'], item:['item','itemname','description','product','name'], spec:['brandspecification','brand','specification','spec','model','brandspec'],
+  qty:['qty','quantity','units','count','no'], unit:['unit','uom','unitofmeasure'], unitPrice:['unitprice','price','rate','unitcost','priceperunit'],
+  amountPaid:['amountpaid','amount','total','paid','linetotal','totalamount','cost'], payment:['payment','paymentstatus'], delivery:['delivery','deliverystatus','status'],
+  reference:['reference','ref','invoice','invoiceno','requisition','batch'], notes:['notes','note','remarks','comment','comments']
+};
+const normH = s => String(s).toLowerCase().replace(/\(.*?\)|₦|ngn/g,'').replace(/[^a-z0-9]/g,'');
+function parseDate(s){
+  s = String(s||'').trim(); if(!s) return '';
+  if(/^\d{4,5}(\.\d+)?$/.test(s)){ const n = +s; if(n>20000 && n<80000) return new Date(Date.UTC(1899,11,30)+Math.floor(n)*864e5).toISOString().slice(0,10); }
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/); if(m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/); if(m){ const y = m[3].length===2 ? '20'+m[3] : m[3]; return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`; }
+  const d = new Date(s); if(!isNaN(d)){ d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
+  return null;
+}
+const parseNum = s => { s = String(s??'').replace(/[₦,\s]|NGN/gi,'').replace(/^N(?=\d)/i,''); if(s==='') return null; const n = +s; return isNaN(n) ? NaN : n; };
+const slug = s => (s||'loc').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'loc';
+
+let IMPORT = null;
+function importDialog(){
+  IMPORT = null;
+  openDlg('Import purchases from CSV', `
+    <p style="margin-top:0">Upload a CSV of new purchases. Each row is added to the purchase log in the sheet and the stock at its location updates for everyone.</p>
+    <div class="drop" id="drop" tabindex="0" role="button"><b>Choose a CSV file</b> or drop it here<br><span style="font-size:13px">Exported from Excel or Google Sheets as CSV</span></div>
+    <input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+    <p class="muted" style="font-size:13px">Columns it understands: ${CSV_COLS.join(', ')}. Only Item and Qty are required. <button class="btn link" id="tpl">Download a template</button></p>
+    <div class="form" style="margin-top:6px">
+      <div class="f"><label for="i_loc">Location for these rows</label><select id="i_loc"><option value="">Use the Location column</option>${locOpts('',undefined,true)}</select><div class="hint">Pick one to put every row in the same place, e.g. Storage.</div></div>
+      <div class="f"><label for="i_del">Delivery status when blank</label><select id="i_del">${opts(S.deliveries,S.deliveries[0])}</select></div>
+      <div class="f"><label for="i_pay">Payment status when blank</label><select id="i_pay">${opts(S.payments,S.payments[0])}</select></div>
+      <div class="f"><label for="i_date">Date when blank</label><input type="date" id="i_date" value="${todayISO()}"></div>
+      <label class="check full"><input type="checkbox" id="i_newloc"> Create any locations in the file that don’t exist yet</label>
+    </div><div id="i_preview"></div><div class="err" id="i_err" style="color:var(--red)"></div>`,
+    `<button class="btn" data-close>Cancel</button><button class="btn primary" id="i_go" disabled>Import</button>`);
+  const fileIn = dlg.querySelector('#csvFile'), drop = dlg.querySelector('#drop');
+  drop.onclick = () => fileIn.click(); drop.onkeydown = e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); fileIn.click(); } };
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if(e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); };
+  fileIn.onchange = () => fileIn.files[0] && readFile(fileIn.files[0]);
+  dlg.querySelector('#tpl').onclick = e => { e.preventDefault(); download('purchases-template.csv', toCSV(CSV_COLS, [
+    [todayISO(), S.locations.find(l=>l.type==='storage')?.name||'Storage','', 'Computing devices','All in one computers','Think Center Lenovo','20','Units','205000','','Paid','In storage','INV-0001',''],
+    [todayISO(), S.locations[0]?.name||'', '', 'Peripherals','Wired mice','','30','Units','','75000','Paid','Delivered','INV-0001','Price taken from amount paid']])); };
+  ['i_loc','i_del','i_pay','i_date','i_newloc'].forEach(id => dlg.querySelector('#'+id).onchange = () => IMPORT && buildPreview());
+  dlg.querySelector('#i_go').onclick = e => doImport(e.target);
+  function readFile(file){ const r = new FileReader(); r.onload = () => { const rows = parseCSV(r.result);
+    if(rows.length<2){ dlg.querySelector('#i_preview').innerHTML = '<div class="note">That file has no data rows. Check it has a header row and at least one purchase.</div>'; return; }
+    IMPORT = {name:file.name, head:rows[0], rows:rows.slice(1)}; drop.innerHTML = `<b>${h(file.name)}</b><br><span style="font-size:13px">${rows.length-1} rows · choose another file</span>`; buildPreview(); };
+    r.readAsText(file); }
+}
+function buildPreview(){
+  const head = IMPORT.head.map(normH), col = {};
+  for(const k in ALIAS){ const ix = head.findIndex(x=>ALIAS[k].includes(x)); if(ix>=0) col[k] = ix; }
+  const fixedLoc = val('i_loc'), defDel = val('i_del'), defPay = val('i_pay'), defDate = val('i_date'), mkLoc = dlg.querySelector('#i_newloc').checked;
+  const get = (r,k) => col[k]!==undefined ? (r[col[k]]??'').trim() : '';
+  const newItems = new Set(), newCats = new Set();
+  const out = IMPORT.rows.map((r,ix) => {
+    const e = [], w = [];
+    const item0 = get(r,'item'), known = S.items.find(i=>i.name.toLowerCase()===item0.toLowerCase()), item = known ? known.name : item0;
+    let locId = fixedLoc, locLabel = '';
+    if(!fixedLoc){ const ln = get(r,'loc'); locLabel = ln; const l = S.locations.find(x=>x.name.toLowerCase()===ln.toLowerCase() || x.id===slug(ln) || (x.sites||[]).some(s=>s.toLowerCase()===ln.toLowerCase()));
+      if(l) locId = l.id; else if(!ln) e.push('No location'); else if(mkLoc) locId = 'new:'+ln; else e.push(`Unknown location “${ln}”`); }
+    const qty = parseNum(get(r,'qty')); if(!item) e.push('No item'); if(!(qty>0)) e.push('Qty missing or zero');
+    const price = parseNum(get(r,'unitPrice')), paid = parseNum(get(r,'amountPaid'));
+    if(Number.isNaN(price)) e.push('Unit price isn’t a number'); if(Number.isNaN(paid)) e.push('Amount paid isn’t a number');
+    const date = get(r,'date') ? parseDate(get(r,'date')) : defDate; if(date===null) e.push(`Can’t read date “${get(r,'date')}”`);
+    let category = matchList(S.categories, get(r,'category')) || get(r,'category') || known?.category || '';
+    if(!category){ category = 'Other'; w.push('No category, using Other'); }
+    if(!S.categories.includes(category)) newCats.add(category);
+    if(item && !known) newItems.add(item);
+    const unit = matchList(S.units, get(r,'unit')) || get(r,'unit') || known?.unit || 'Units';
+    const payment = matchList(S.payments, get(r,'payment')) || defPay; if(get(r,'payment') && !matchList(S.payments,get(r,'payment'))) w.push(`Payment “${get(r,'payment')}” not recognised, using ${defPay}`);
+    const delivery = matchList(S.deliveries, get(r,'delivery')) || defDel; if(get(r,'delivery') && !matchList(S.deliveries,get(r,'delivery'))) w.push(`Delivery “${get(r,'delivery')}” not recognised, using ${defDel}`);
+    if(!(price>0) && !(paid>0)) w.push('No price yet');
+    return {ix:ix+2, e, w, locLabel, rec:{date, loc:locId, site:get(r,'site'), category, item, spec:get(r,'spec'), qty, unit, unitPrice:price>0?price:null, amountPaid:paid>0?paid:null, payment, delivery, reference:get(r,'reference'), notes:get(r,'notes')}};
+  });
+  IMPORT.out = out;
+  const ok = out.filter(o=>!o.e.length), bad = out.filter(o=>o.e.length);
+  const nl = [...new Set(ok.filter(o=>o.rec.loc.startsWith('new:')).map(o=>o.rec.loc.slice(4)))]; IMPORT.newLocs = nl;
+  const missingCols = ['item','qty'].filter(k=>col[k]===undefined);
+  const summary = missingCols.length ? `<div class="note">This file has no ${missingCols.map(k=>k==='qty'?'Qty':'Item').join(' or ')} column. Rename the header to match the template.</div>`
+    : `<div class="note ${bad.length?'':'okn'}"><b>${ok.length}</b> of ${out.length} rows ready to import, adding ${N(sumBy(ok,o=>o.rec.qty))} units worth ${naira(sumBy(ok,o=>lineTotal(o.rec)))}.
+       ${bad.length?` ${bad.length} row${bad.length>1?'s':''} will be skipped — see below.`:''}
+       ${newItems.size?`<br>New items added to your list: ${[...newItems].map(h).join(', ')}.`:''}${newCats.size?`<br>New categories: ${[...newCats].map(h).join(', ')}.`:''}${nl.length?`<br>New locations created: ${nl.map(h).join(', ')}.`:''}</div>`;
+  const byLoc = {}; ok.forEach(o => { const n = o.rec.loc.startsWith('new:') ? o.rec.loc.slice(4) : locName(o.rec.loc); byLoc[n] = (byLoc[n]||0) + o.rec.qty; });
+  dlg.querySelector('#i_preview').innerHTML = summary + (ok.length?`<p style="font-size:13.5px;margin:6px 0 10px">By location: ${Object.entries(byLoc).map(([k,v])=>`<b>${h(k)}</b> +${qtyFmt(v)}`).join(', ')}</p>`:'') +
+    `<div class="tbl-wrap" style="max-height:300px;overflow:auto"><table class="tbl"><thead><tr><th>Row</th><th>Date</th><th>Location</th><th>Item</th><th class="num">Qty</th><th class="num">Line total</th><th>Status</th></tr></thead><tbody>
+    ${out.map(o=>`<tr><td class="muted">${o.ix}</td><td>${h(o.rec.date?fmtDate(o.rec.date):'—')}</td><td>${h(o.rec.loc?.startsWith('new:')?o.rec.loc.slice(4)+' (new)':o.rec.loc?locName(o.rec.loc):o.locLabel||'—')}</td><td>${h(o.rec.item)}</td>
+      <td class="num">${o.rec.qty>0?qtyFmt(o.rec.qty):'—'}</td><td class="num">${naira(lineTotal(o.rec))}</td>
+      <td>${o.e.length?`<span class="tag bad">Skipped</span><small>${o.e.map(h).join('; ')}</small>`:o.w.length?`<span class="tag wait">Ready</span><small>${o.w.map(h).join('; ')}</small>`:'<span class="tag ok">Ready</span>'}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  const go = dlg.querySelector('#i_go'); go.disabled = !ok.length || missingCols.length>0; go.textContent = ok.length ? `Import ${ok.length} row${ok.length>1?'s':''}` : 'Import';
+}
+function doImport(btn){
+  if(!IMPORT?.out) return;
+  const ok = IMPORT.out.filter(o=>!o.e.length);
+  run('importPurchases', {rows:ok.map(o=>o.rec), newLocations:IMPORT.newLocs, fileName:IMPORT.name}, {btn, errEl:dlg.querySelector('#i_err')});
+}
+
+/* ---------- Exports & backup ---------- */
+function exportPurchases(){
+  const rows = filteredPurchases().map(p=>[p.id,p.date,locName(p.loc),p.site,p.category,p.item,p.spec,p.qty,p.unit,p.unitPrice??'',p.amountPaid??'',lineTotal(p),unitCost(p).toFixed(2),p.payment,p.delivery,p.reference,p.notes,p.createdBy]);
+  download(`purchases-${todayISO()}.csv`, toCSV(['ID','Date','Location','Centre / site','Category','Item','Brand / specification','Qty','Unit','Unit price','Amount paid','Line total','Unit cost','Payment','Delivery','Reference','Notes','Added by'], rows));
+}
+function exportStock(){
+  const st = computeStock(), avg = avgCosts(), rows = [];
+  S.locations.forEach(l => { const items = new Set([...Object.keys(st.on[l.id]||{}), ...Object.keys(st.inc[l.id]||{})]);
+    items.forEach(i => { const q = stockAt(st,l.id,i), inc = st.inc[l.id]?.[i]||0; if(q||inc) rows.push([l.name, i, itemCat(i), q, inc, Math.round(avg[i]||0), Math.round(q*(avg[i]||0))]); }); });
+  download(`stock-${todayISO()}.csv`, toCSV(['Location','Item','Category','On hand','Due','Avg cost','Value'], rows));
+}
+function exportTransfers(){
+  download(`transfers-${todayISO()}.csv`, toCSV(['ID','Date','From','To','Item','Qty','Reference','Notes','By'], S.transfers.map(t=>[t.id,t.date,locName(t.from),locName(t.to),t.item,t.qty,t.reference,t.notes,t.createdBy])));
+}
+function backup(){ const {users, ...rest} = S; download(`procurement-backup-${todayISO()}.json`, JSON.stringify(rest,null,1), 'application/json'); toast('Backup downloaded'); }
+function restoreData(d, label){
+  if(!Array.isArray(d?.purchases) || !Array.isArray(d?.locations)) return toast('That isn’t a tracker backup.', true);
+  if(!confirm(`Replace ALL purchases, transfers, locations and lists in the Google Sheet with ${label}?\n\n${d.purchases.length} purchases, ${(d.transfers||[]).length} transfers, ${d.locations.length} locations.\n\nPeople and the Activity log are kept. Google Sheets version history can undo this.`)) return;
+  run('restore', {data:d});
+}
+$('#restoreFile').onchange = e => { const f = e.target.files[0]; if(!f) return; const r = new FileReader();
+  r.onload = () => { try{ restoreData(JSON.parse(r.result), f.name); }catch(_){ toast('That isn’t a tracker backup.', true); } e.target.value=''; };
+  r.readAsText(f); };
+
+/* ---------- Event delegation ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  const d = b.dataset;
+  const acts = {
+    purchase:()=>purchaseForm(d.loc?{date:todayISO(),loc:d.loc,site:(locById(d.loc)?.sites||[])[0]||'',qty:1,unit:'Units',payment:S.payments[0]||'Paid',delivery:isStore(d.loc)&&S.deliveries.includes('In storage')?'In storage':(S.deliveries[0]||'Delivered')}:null),
+    editPurchase:()=>purchaseForm(S.purchases.find(p=>p.id===d.id)),
+    transfer:()=>transferForm({from:d.from,to:d.to,item:d.item}),
+    import:importDialog,
+    newLocation:()=>locationForm(), editLocation:()=>locationForm(locById(d.id)),
+    viewStock:()=>{ stockLoc = d.id; if(view==='stock') render(); else location.hash = 'stock'; },
+    stockloc:()=>{ stockLoc = d.id; render(); },
+    attn:()=>{ Object.keys(F).forEach(k=>F[k]=''); if(d.k==='incoming') F.del='incoming'; else F.pay=d.k; if(view==='purchases') render(); else location.hash='purchases'; },
+    clearFilters:()=>{ Object.keys(F).forEach(k=>F[k]=''); render(); },
+    exportPurchases, exportStock, exportTransfers, backup,
+    refresh:()=>refresh(false),
+    signout:()=>{ if(!confirm('Sign out of the tracker on this device?')) return; CONN.code=''; saveConn(); try{ localStorage.removeItem(CACHE_KEY); }catch(_){} USER=null; S=null; showConnect(); },
+    copyLink:()=>{ const i = $('#teamLink'); i.select(); (navigator.clipboard?.writeText(i.value) || Promise.reject()).then(()=>toast('Team link copied'), ()=>{ document.execCommand('copy'); toast('Team link copied'); }); },
+    restore:()=>$('#restoreFile').click(),
+    migrateOld:()=>{ try{ restoreData(JSON.parse(localStorage.getItem(OLD_KEY)), 'the data saved in this browser by the earlier offline version'); }catch(_){ toast('No earlier data found in this browser.', true); } },
+    undoTransfer:()=>{ const t = S.transfers.find(x=>x.id===d.id); const neg = newNegative(computeStock(S.purchases, S.transfers.filter(x=>x.id!==d.id)));
+      if(neg) return toast(`Can’t reverse: ${locName(neg.loc)} has already moved some of this ${neg.item} on.`, true);
+      if(confirm(`Reverse ${t.id}? ${qtyFmt(t.qty)} ${t.item} go back to ${locName(t.from)}.`)) run('reverseTransfer', {id:t.id}); },
+    addListItem:()=>{ const v = $('#add-'+d.kind).value.trim(); if(!v) return; if(matchList(S[d.kind],v)) return toast('Already in the list', true); run('listAdd', {kind:d.kind, value:v}, {btn:b}); },
+    delListItem:()=>run('listRemove', {kind:d.kind, value:d.v}, {btn:b}),
+    addItem:()=>{ const n = $('#newItemName').value.trim(); if(!n) return; if(S.items.some(i=>i.name.toLowerCase()===n.toLowerCase())) return toast('That item already exists', true);
+      run('itemSave', {name:n, category:$('#newItemCat').value, unit:$('#newItemUnit').value}, {btn:b}); },
+    delItem:()=>run('itemDelete', {name:d.name}, {btn:b}),
+    addUser:()=>{ const n = $('#newUserName').value.trim(); if(!n) return toast('Add the person’s name', true);
+      run('userSave', {name:n, role:$('#newUserRole').value}, {btn:b}).then(r=>{ if(r) alert(r.message + '\n\nShare the team link and this code with them.'); }); },
+    editUser:()=>userForm((S.users||[]).find(u=>u.code===d.code))
+  };
+  if(acts[d.act]){ e.preventDefault(); acts[d.act](); }
+});
+document.addEventListener('keydown', e => { if((e.key==='Enter'||e.key===' ') && e.target.matches('td.cell[data-act]')){ e.preventDefault(); e.target.click(); } });
+document.addEventListener('change', e => {
+  const t = e.target;
+  if(t.id==='orgInput') run('setOrg', {org:t.value.trim()});
+  if(t.dataset.rename){ const nv = t.value.trim(), old = t.dataset.old; if(!nv || nv===old){ t.value = old; return; } t.dataset.old = nv; run('listRename', {kind:t.dataset.rename, old, value:nv}); }
+  if(t.dataset.itemname!==undefined){ const old = t.dataset.itemname, nv = t.value.trim(); if(!nv || nv===old){ t.value = old; return; } t.dataset.itemname = nv; run('itemSave', {oldName:old, name:nv}); }
+  if(t.dataset.itemcat!==undefined) run('itemSave', {oldName:t.dataset.itemcat, name:t.dataset.itemcat, category:t.value});
+  if(t.dataset.itemunit!==undefined) run('itemSave', {oldName:t.dataset.itemunit, name:t.dataset.itemunit, unit:t.value});
+  if(t.dataset.onhand!==undefined) run('setOnHand', {value:t.dataset.onhand, on:t.checked}).then(r=>{ if(!r) t.checked = !t.checked; });
+});
+addEventListener('hashchange', route);
+
+/* ---------- Start ---------- */
+(function start(){
+  const qp = new URLSearchParams(location.search);
+  if(qp.get('api')){ const a = qp.get('api'); if(a !== CONN.api) CONN = {api:a, code:''}; saveConn(); history.replaceState(null, '', location.pathname + location.hash); }
+  if(!CONN.api || !CONN.code) return showConnect();
+  try{ const c = JSON.parse(localStorage.getItem(CACHE_KEY)||'null'); if(c && c.api === CONN.api && c.data && c.user){ S = c.data; USER = c.user; lastSync = c.at; fix(); showApp(); } }catch(_){}
+  refresh(true);
+})();
+</script>
+</body>
+</html>
